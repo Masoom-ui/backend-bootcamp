@@ -1,0 +1,194 @@
+# ==============================================================================
+# docker-compose.prod.yml — Production override file
+#
+# Use with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# This file MERGES with docker-compose.yml. It:
+#   - Switches app from source-mounted dev build to pre-built production image
+#   - Removes dev tool access (no exposed DB/Redis ports)
+#   - Uses gunicorn instead of uvicorn --reload
+#   - Adds nginx reverse proxy
+#   - Sets resource limits to prevent runaway containers
+#   - Sets restart: always for high availability
+#   - Removes pgadmin (dev only)
+# ==============================================================================
+
+version: "3.9"
+
+services:
+
+  # ============================================================================
+  # FastAPI Application — Production configuration
+  # ============================================================================
+  app:
+    # In production: pull pre-built image from registry instead of building
+    # The image is pushed by CI/CD after passing all tests
+    image: "ghcr.io/${GITHUB_REPOSITORY:-myorg/myapp}:${APP_VERSION:-latest}"
+    # DO NOT use build: in production — always deploy a tested, tagged image
+
+    environment:
+      ENV: "production"
+      LOG_LEVEL: "INFO"
+      WEB_CONCURRENCY: "${WEB_CONCURRENCY:-4}"    # Use all available CPU cores
+
+    # Remove development volume mounts — no hot reload in production
+    volumes: []
+
+    # Production start command: gunicorn with uvicorn workers
+    command:
+      - "gunicorn"
+      - "app.main:app"
+      - "--workers"
+      - "${WEB_CONCURRENCY:-4}"
+      - "--worker-class"
+      - "uvicorn.workers.UvicornWorker"
+      - "--bind"
+      - "0.0.0.0:8000"
+      - "--timeout"
+      - "120"
+      - "--graceful-timeout"
+      - "30"
+      - "--keepalive"
+      - "5"
+      - "--access-logfile"
+      - "-"
+      - "--error-logfile"
+      - "-"
+      - "--log-level"
+      - "info"
+
+    # No direct port exposure — nginx handles incoming traffic
+    # Remove the ports override to hide the app behind nginx
+    ports: []
+
+    # Production restart policy: always restart, even after docker daemon restart
+    restart: always
+
+    # Resource constraints: prevent one container from starving the host
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"       # Max 2 CPU cores
+          memory: "1G"      # Max 1 GB RAM
+        reservations:
+          cpus: "0.5"       # Guaranteed 0.5 cores
+          memory: "256M"    # Guaranteed 256 MB RAM
+
+    # Security hardening
+    security_opt:
+      - no-new-privileges:true    # Prevent privilege escalation attacks
+    read_only: true               # Read-only root filesystem
+    tmpfs:
+      - /tmp:mode=1777            # Allow writes to /tmp only
+      - /app/logs:mode=0755       # Allow log writes if needed
+
+  # ============================================================================
+  # Nginx — Reverse proxy / SSL termination
+  # Added in production; not present in development compose file
+  # ============================================================================
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: nginx-proxy
+    ports:
+      - "80:80"      # HTTP (redirects to HTTPS)
+      - "443:443"    # HTTPS
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro          # SSL certificates
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro    # Additional vhost configs
+      # Shared volume for static files (if FastAPI serves any)
+      - static_files:/app/static:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "128M"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - app-network
+
+  # ============================================================================
+  # PostgreSQL — Production configuration
+  # ============================================================================
+  postgres:
+    # No direct port exposure in production — only app container can connect
+    ports: []
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: "2G"
+        reservations:
+          cpus: "0.5"
+          memory: "512M"
+    # PostgreSQL tuning for production
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=100"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=768MB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "wal_buffers=16MB"
+      - "-c"
+      - "default_statistics_target=100"
+      - "-c"
+      - "random_page_cost=1.1"       # SSD optimized
+      - "-c"
+      - "log_min_duration_statement=1000"  # Log queries > 1s
+    security_opt:
+      - no-new-privileges:true
+
+  # ============================================================================
+  # Redis — Production configuration
+  # ============================================================================
+  redis:
+    # No direct port exposure in production
+    ports: []
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "512M"
+        reservations:
+          memory: "128M"
+    security_opt:
+      - no-new-privileges:true
+
+  # ============================================================================
+  # pgAdmin — REMOVED in production
+  # (Profiles exclude it, but we explicitly override to prevent accidental start)
+  # ============================================================================
+  pgadmin:
+    # Disable pgAdmin in production by pointing it to a non-existent image
+    # that will simply not start, overriding any profile inclusion.
+    # A cleaner approach is to simply not use --profile dev in production.
+    profiles:
+      - disabled-in-production   # This profile is never passed in prod
+
+# ==============================================================================
+# Additional Volumes
+# ==============================================================================
+volumes:
+  # Shared volume for Nginx ↔ FastAPI static files
+  static_files:
+    name: "${COMPOSE_PROJECT_NAME:-myapp}_static_files"

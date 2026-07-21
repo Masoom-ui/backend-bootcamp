@@ -1,0 +1,179 @@
+[tool.poetry]
+name = "hrms"
+version = "1.0.0"
+description = "Enterprise HR Management System — FastAPI capstone project"
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+packages = [{include = "app"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+
+# ── Web framework ──────────────────────────────────────────────────────────────
+fastapi = "^0.104.0"
+uvicorn = {extras = ["standard"], version = "^0.24.0"}   # standard = websockets + httptools
+
+# ── Database ───────────────────────────────────────────────────────────────────
+sqlalchemy = {extras = ["asyncio"], version = "^2.0.0"}
+asyncpg = "^0.29.0"          # Async PostgreSQL driver
+psycopg2-binary = "^2.9.9"  # Sync driver (used by Alembic only)
+alembic = "^1.13.0"
+
+# ── Validation & settings ──────────────────────────────────────────────────────
+pydantic = {extras = ["email"], version = "^2.5.0"}
+pydantic-settings = "^2.1.0"
+
+# ── Authentication ─────────────────────────────────────────────────────────────
+python-jose = {extras = ["cryptography"], version = "^3.3.0"}
+passlib = {extras = ["bcrypt"], version = "^1.7.4"}
+
+# ── Cache ──────────────────────────────────────────────────────────────────────
+redis = {extras = ["asyncio"], version = "^5.0.0"}
+
+# ── Background tasks ───────────────────────────────────────────────────────────
+celery = {extras = ["redis"], version = "^5.3.0"}
+flower = "^2.0.0"
+
+# ── Email ──────────────────────────────────────────────────────────────────────
+fastapi-mail = "^1.4.0"
+jinja2 = "^3.1.2"            # Email templates
+
+# ── Logging & observability ────────────────────────────────────────────────────
+structlog = "^23.3.0"
+prometheus-fastapi-instrumentator = "^6.1.0"
+opentelemetry-sdk = "^1.21.0"
+opentelemetry-instrumentation-fastapi = "^0.42b0"
+opentelemetry-exporter-otlp = "^1.21.0"
+sentry-sdk = {extras = ["fastapi"], version = "^1.38.0"}
+
+# ── File uploads ───────────────────────────────────────────────────────────────
+python-multipart = "^0.0.6"
+aiofiles = "^23.2.0"
+azure-storage-blob = {version = "^12.19.0", optional = true}
+boto3 = {version = "^1.34.0", optional = true}
+
+# ── HTTP client ────────────────────────────────────────────────────────────────
+httpx = "^0.25.0"
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+python-slugify = "^8.0.0"
+pendulum = "^3.0.0"
+python-dotenv = "^1.0.0"
+
+[tool.poetry.extras]
+azure = ["azure-storage-blob"]
+aws = ["boto3"]
+
+[tool.poetry.group.dev.dependencies]
+# Testing
+pytest = "^7.4.0"
+pytest-asyncio = "^0.23.0"
+pytest-cov = "^4.1.0"
+pytest-env = "^1.1.0"           # Set env vars in pytest config
+httpx = "^0.25.0"               # AsyncClient for testing
+factory-boy = "^3.3.0"         # Test data factories
+faker = "^21.0.0"               # Fake data generation
+
+# Code quality
+ruff = "^0.1.0"
+mypy = "^1.7.0"
+pre-commit = "^3.6.0"
+
+# Type stubs
+types-passlib = "*"
+types-redis = "*"
+types-aiofiles = "*"
+
+# Dev utilities
+ipython = "^8.17.0"             # Better REPL for debugging
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = [
+    "--cov=app",
+    "--cov-report=term-missing",
+    "--cov-report=html:htmlcov",
+    "--cov-report=xml:coverage.xml",
+    "--cov-fail-under=80",
+    "-v",
+    "--tb=short",
+]
+
+[tool.pytest.ini_options.env]
+APP_ENV = "testing"
+POSTGRES_DB = "hrms_test"
+DEBUG = "false"
+CELERY_TASK_ALWAYS_EAGER = "true"
+JWT_SECRET_KEY = "test-jwt-secret-key-minimum-32-characters"
+SECRET_KEY = "test-app-secret-key-minimum-32-characters"
+
+# ── Ruff configuration ─────────────────────────────────────────────────────────
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # Pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear (common bugs)
+    "C4",   # flake8-comprehensions (simplify comprehensions)
+    "UP",   # pyupgrade (modernize syntax)
+    "S",    # flake8-bandit (security checks)
+    "TCH",  # flake8-type-checking (TYPE_CHECKING imports)
+    "RUF",  # Ruff-specific rules
+]
+ignore = [
+    "S101", # assert statements — allowed in tests
+    "B008", # Function calls in default args — FastAPI's Depends() uses this
+    "E501", # Line too long — we use line-length setting instead
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S", "D", "ANN"]    # No security/docstring/annotation checks in tests
+"migrations/**/*.py" = ["E501"]         # Migrations can have long lines
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+# ── Mypy configuration ─────────────────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy", "sqlalchemy.ext.mypy.plugin"]
+exclude = ["migrations/", "tests/"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+warn_untyped_fields = true
+
+# ── Coverage configuration ─────────────────────────────────────────────────────
+[tool.coverage.run]
+source = ["app"]
+omit = [
+    "app/scripts/*",          # Seed scripts
+    "app/tasks/celery_app.py", # Celery config
+    "migrations/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+    "if __name__ == .__main__.:",
+    "class.*Protocol.*:",
+]
+show_missing = true
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
