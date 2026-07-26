@@ -1,6 +1,6 @@
 # Progress Tracker
 
-> **Last updated:** 2026-07-21  
+> **Last updated:** 2026-07-26  
 > **Lessons folder:** `lessons/` (one file per lesson block — see `lessons/README.md`)
 
 ---
@@ -61,6 +61,9 @@
 |------|-----|------------|
 | 2026-07-21 | 0 | Setup complete — 14/14 checks |
 | 2026-07-21 | 1 | Started Day 1 — Internet Easy |
+| 2026-07-26 | 1 | Completed notes: Internet basics + Client/Server (Steps 1–2) |
+| 2026-07-26 | 1 | Completed URL journey notes (Step 3) |
+| 2026-07-26 | 1 | Completed IP, port, DNS notes (Step 4) |
 
 ---
 

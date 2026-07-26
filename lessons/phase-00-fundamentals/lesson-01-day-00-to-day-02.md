@@ -58,19 +58,33 @@
 
 #### 1. What is the internet?
 
--
+- The internet is a worldwide network of connected devices and computers.
+- A **packet** is a small chunk of data sent over the internet. Large data is split into many packets before sending.
+- **Bandwidth** = how much data can pass through a connection per second (like width of a pipe).
+- **Latency** = how long it takes for data to travel from source to destination.
 
 #### 2. Client vs server
 
--
+- A **client** is the one who asks for data from the server (e.g. Chrome browser).
+- A **server** is the one who responds to the client with data (e.g. GitHub's computers).
+- The **client** always sends the request first; the server only responds.
 
 #### 3. What happens when you type a URL?
 
--
+1. I type the URL in the browser.
+2. The browser asks DNS for the IP address of that website.
+3. DNS replies with an IP address (e.g. 140.82.121.4).
+4. The browser connects to that IP on port 443 (HTTPS).
+5. The browser and server encrypt the connection (TLS).
+6. The browser sends a request: "GET me the homepage."
+7. The server sends back an HTTP response (HTML, CSS, JS).
+8. The browser builds the page we see on screen.
 
 #### 4. IP address, port, DNS
 
--
+- An **IP address** is a unique ID for a device on a network (e.g. 140.82.121.4). Each number is 0–255.
+- A **port** is a number that identifies which application or service on a computer should receive the traffic (e.g. 443 for HTTPS).
+- **DNS** converts a human-readable domain name (e.g. github.com) into an IP address.
 
 #### 5. HTTP vs HTTPS
 
