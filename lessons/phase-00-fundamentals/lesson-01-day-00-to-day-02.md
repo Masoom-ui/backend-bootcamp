@@ -43,14 +43,15 @@
 ## Day 1 — How the Internet Works (Easy)
 
 **Date started:** 2026-07-21  
-**Status:** In progress
+**Date completed:** 2026-07-28  
+**Status:** Complete
 
 ### Checklist (from STUDY_PLANNER)
 
-- [ ] Read `module-01-internet/01-easy.md`
-- [ ] Open Chrome DevTools → Network tab on any website
-- [ ] Find: request headers, cookies, response body, status code
-- [ ] **Exercise:** Write a paragraph — what happens when you type `https://github.com` and press Enter?
+- [x] Read `module-01-internet/01-easy.md`
+- [x] Open Chrome DevTools → Network tab on any website
+- [x] Find: request headers, cookies, response body, status code
+- [x] **Exercise:** Write a paragraph — what happens when you type `https://github.com` and press Enter?
 
 ### My notes — Day 1
 
@@ -88,26 +89,30 @@
 
 #### 5. HTTP vs HTTPS
 
--
+- **HTTP** is the language browsers and servers use to send requests and responses.
+- **HTTPS** is HTTP plus **TLS encryption** — the connection is secured before data travels.
+- HTTPS is important because sensitive data (passwords, cookies, personal info) is protected from being read or tampered with in transit.
 
 #### 6. JSON, cookies, browser storage
 
--
+- **JSON** (JavaScript Object Notation) is a text format for structured data — key/value pairs, lists, numbers, booleans. APIs often send JSON; Python uses `json.dumps()` and `json.loads()`.
+- **Cookies** are small pieces of data the server asks the browser to store and send back on later requests (e.g. login session). Flags like **HttpOnly** (JS cannot read) and **Secure** (HTTPS only) make them safer.
+- **LocalStorage** and **SessionStorage** are browser storage for data the site keeps on your machine — LocalStorage persists; SessionStorage clears when the tab closes. Cookies are sent with every request; storage is not.
 
 ### My exercise — URL journey
 
-*(Your paragraph for github.com — YOU write this)*
-
--
+When I type `https://github.com` and press Enter, the browser asks DNS for an IP address because DNS converts the human-readable domain name into a numeric address. After DNS returns the IP, the browser connects to that server on port 443 (HTTPS) and encrypts the connection with TLS. The browser then sends an HTTP request (e.g. GET the homepage) to the server. The server responds with HTML, CSS, JavaScript, and sometimes JSON. The browser parses those resources and renders the page I see on screen.
 
 ### DevTools observations
 
+**Site inspected:** https://github.com (Chrome DevTools → Network tab)
+
 | Field | What I found |
 |-------|--------------|
-| Status code | |
-| Request headers | |
-| Response body (type) | |
-| Cookies | |
+| Status code | `200 OK` (request succeeded) |
+| Request headers | `User-Agent`, `Accept`, `Accept-Encoding`, `Cookie` (session cookies sent automatically) |
+| Response body (type) | `content-type: text/html; charset=utf-8` |
+| Cookies | Session cookies present (e.g. `_gh_sess`, `logged_in`) — HttpOnly and Secure set |
 
 ---
 
